@@ -38,6 +38,7 @@ Thư mục bài học:
 6. Lesson 06: deadlock
 7. Lesson 07: `ExecutorService`
 8. Lesson 08: `CountDownLatch` và `Semaphore`
+9. Lesson 09: `park()`, `wait()`, va `yield()`
 
 ---
 
@@ -506,15 +507,143 @@ Nhớ nhanh:
 
 ---
 
+## Lesson 09: `park()`, `wait()`, va `yield()`
+
+File:
+- `src/main/java/com/example/threadpractice/lesson/Lesson09ParkWaitYield.java`
+
+### Muc tieu
+
+Phan biet 3 cong cu de bi nham lan:
+- `Object.wait()`
+- `LockSupport.park()`
+- `Thread.yield()`
+
+Ca 3 deu lien quan den viec "doi" hoac "nhuong CPU", nhung ban chat rat khac nhau.
+
+### Y chinh can nho
+
+`wait()`:
+- phai goi khi dang giu monitor cua object
+- se nha monitor lock khi cho
+- thuong di cung `notify()` hoac `notifyAll()`
+
+`park()`:
+- khong can `synchronized`
+- dua tren co che permit noi bo cua thread
+- khong tu dong nha monitor lock dang giu
+
+`yield()`:
+- chi la mot goi y cho scheduler
+- khong dam bao thread khac se chay
+- khong co y nghia dong bo du lieu
+
+### Phan 1: `wait()` nha monitor lock
+
+Trong phan nay:
+- `wait-thread` vao `synchronized(monitor)`
+- sau do goi `monitor.wait(...)`
+
+Diem quan trong:
+- ngay khi `wait()` bat dau cho, no nha monitor lock
+- vi vay thread khac co the vao cung `synchronized(monitor)`
+
+Day la diem khac nhau cot loi giua `wait()` va `sleep()`.
+`sleep()` khong nha lock, con `wait()` thi co.
+
+### Phan 2: `park()` khong nha monitor lock
+
+Trong phan nay:
+- `park-thread` vao `synchronized(monitor)`
+- sau do goi `LockSupport.parkNanos(...)`
+
+Diem quan trong:
+- thread bi park, nhung van giu monitor lock
+- thread khac muon vao cung monitor se bi chan
+
+Rat nhieu nguoi nham o day:
+"Thread da dung cho roi thi chac lock cung duoc nha."
+
+Sai. Viec thread dang cho va viec lock co duoc nha hay khong la hai chuyen khac nhau.
+
+### Phan 3: `yield()` chi la goi y
+
+`Thread.yield()` khong phai cong cu dong bo.
+No khong giong:
+- `wait()`
+- `park()`
+- `sleep()`
+
+No chi noi voi scheduler:
+"Neu hop ly thi cho thread khac chay truoc mot chut."
+
+Nhung scheduler co the:
+- chap nhan goi y
+- hoac bo qua hoan toan
+
+Vi vay:
+- khong dung `yield()` de sua race condition
+- khong dung `yield()` de cho trang thai
+- khong dung `yield()` nhu co che dieu phoi dang tin cay
+
+### Khi nao dung tung cai
+
+`wait()` phu hop khi:
+- ban dang dung monitor-based coordination
+- co dieu kien cho ro rang
+- co thread khac `notify()` hoac `notifyAll()`
+
+`park()` phu hop khi:
+- ban viet co che dong bo muc thap hon
+- ban lam viec voi lock/framework/concurrency utility
+- ban can block/unblock thread theo kieu permit
+
+`yield()` hiem khi can trong code ung dung binh thuong.
+Neu ban dinh dung `yield()` de "fix timing", gan nhu chac chan thiet ke dang co van de.
+
+### So sanh nhanh
+
+`wait()`:
+- can monitor
+- nha monitor lock
+- can kiem tra dieu kien bang `while`
+
+`park()`:
+- khong can monitor
+- khong nha lock dang giu
+- thuong di cung `unpark()`
+
+`yield()`:
+- khong block chat che
+- khong nha lock
+- khong co dam bao hanh vi
+
+### Cau hoi tu kiem tra
+
+1. Vi sao `wait()` cho phep thread khac vao cung monitor, con `park()` thi khong?
+2. Vi sao `yield()` khong dang tin de dieu phoi thu tu chay?
+3. Khi nao nen nghi toi `park()` thay vi `wait()`?
+4. Neu mot thread dang o trong `synchronized` roi goi `park()`, chuyen gi xay ra voi monitor lock?
+
+### Bai tap nho
+
+1. Doi `parkNanos` thanh `park()` roi dung `LockSupport.unpark(thread)` de danh thuc.
+2. Bo `notifyAll()` trong phan `wait()` va quan sat thread se cho the nao.
+3. Chay phan `yield()` nhieu lan de thay output khong on dinh.
+
+---
+
 ## Tổng kết kiến thức
 
-Sau 8 bài này, bạn cần nhớ chắc:
+Sau 9 bai nay, ban can nho chac:
 
 - `run()` không tạo thread mới, `start()` mới tạo
 - `sleep()` không nhả lock
 - Shared mutable state dễ gây race condition
 - `volatile` giải quyết visibility, không giải quyết atomicity
 - `wait()` / `notifyAll()` là cơ chế phối hợp cơ bản
+- `park()` va `wait()` deu co the lam thread cho, nhung khac nhau o lock va co che danh thuc
+- `yield()` chi la mot goi y scheduler, khong phai cong cu dong bo
 - Deadlock xảy ra khi lock theo thứ tự không nhất quán
 - `ExecutorService` là cách thực tế hơn để chạy nhiều task
 - `CountDownLatch` và `Semaphore` là công cụ đồng bộ rất hữu ích
